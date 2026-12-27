@@ -1,0 +1,47 @@
+name: Build SankalpPrep Android APK
+
+on:
+  push:
+    branches: [ main, master ]
+  workflow_dispatch:
+
+jobs:
+  build-apk:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Unzip sankalp-prep.zip and prepare Android assets
+        run: |
+          rm -rf _src
+          mkdir -p _src
+          unzip -o sankalp-prep.zip -d _src
+          rm -rf _src/android/app/src/main/assets/www
+          mkdir -p _src/android/app/src/main/assets/www
+          cp _src/index.html _src/manifest.webmanifest _src/sw.js _src/android/app/src/main/assets/www/
+          cp -r _src/css _src/js _src/data _src/icons _src/sync _src/android/app/src/main/assets/www/
+
+      - name: Set up JDK 17
+        uses: actions/setup-java@v4
+        with:
+          distribution: 'temurin'
+          java-version: '17'
+
+      - name: Set up Gradle
+        uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: '8.7'
+
+      - name: Set up Android SDK
+        uses: android-actions/setup-android@v3
+
+      - name: Build Debug APK
+        working-directory: _src/android
+        run: gradle assembleDebug --no-daemon
+
+      - name: Upload installable APK artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: SankalpPrep-APK
+          path: _src/android/app/build/outputs/apk/debug/app-debug.apk
